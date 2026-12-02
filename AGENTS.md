@@ -50,7 +50,7 @@ intentional; do not restore the invalid equality emitted by Swagger Codegen 2.
 
 Before changing the generator, its options, templates or specifications, review
 `ContractSmokeTest`. It discovers every generated API interface and currently
-locks the expected count at 28. If an interface is intentionally added or
+locks the expected count at 33. If an interface is intentionally added or
 removed, update the count and retain the audit across the complete generated
 surface.
 
