@@ -106,3 +106,13 @@ by `idam-api`.
 `HashMap<String, Object>` compatibility classes. OpenAPI Generator 7 otherwise
 generates composition-based classes that are not assignable to `Map`, breaking
 existing MapStruct mappings and callers.
+
+## Testing-support interface grouping
+
+Internal operations use explicit Swagger tags to preserve their existing Java
+interface names while splitting testing support by responsibility. Account
+operations live in `LegacyUserTestingSupportApi`, PIN retrieval in
+`LegacyPinTestingSupportApi`, role and service deletion in
+`LegacyRoleTestingSupportApi` and `LegacyServiceTestingSupportApi`, and the
+organisation MFA mock in `MockTestingSupportApi`. `TestingSupportApi` retains
+bulk deletion and Pact state changes. HTTP mappings are unchanged.

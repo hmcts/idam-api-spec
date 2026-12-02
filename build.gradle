@@ -125,7 +125,7 @@ def generationTasks = apiSpecifications.collect { specification ->
         importMappings.set(specification.importMappings ?: [:])
         schemaMappings.set(specification.importMappings ?: [:])
         typeMappings.set([URI: 'String'])
-        configOptions.set(commonGeneratorOptions + [useTags: (specification.packageName == 'external').toString()])
+        configOptions.set(commonGeneratorOptions + [useTags: (specification.packageName in ['external', 'internal']).toString()])
         generateAliasAsModel.set(true)
         cleanupOutput.set(true)
         globalProperties.set([

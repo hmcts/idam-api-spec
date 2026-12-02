@@ -16,6 +16,11 @@ import uk.gov.hmcts.reform.idam.api.external.UserRoleManagementApi;
 import uk.gov.hmcts.reform.idam.api.internal.ActivateApi;
 import uk.gov.hmcts.reform.idam.api.internal.PinApi;
 import uk.gov.hmcts.reform.idam.api.internal.TestingSupportApi;
+import uk.gov.hmcts.reform.idam.api.internal.LegacyUserTestingSupportApi;
+import uk.gov.hmcts.reform.idam.api.internal.LegacyPinTestingSupportApi;
+import uk.gov.hmcts.reform.idam.api.internal.LegacyRoleTestingSupportApi;
+import uk.gov.hmcts.reform.idam.api.internal.LegacyServiceTestingSupportApi;
+import uk.gov.hmcts.reform.idam.api.internal.MockTestingSupportApi;
 import uk.gov.hmcts.reform.idam.api.internal.UsersApi;
 import uk.gov.hmcts.reform.idam.api.internal.model.ActivateRequest;
 import uk.gov.hmcts.reform.idam.api.internal.model.DeletedData;
@@ -48,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ContractSmokeTest {
 
-    private static final int EXPECTED_GENERATED_API_COUNT = 28;
+    private static final int EXPECTED_GENERATED_API_COUNT = 33;
     private static final String GENERATED_API_PACKAGE_PATH = "uk/gov/hmcts/reform/idam/api";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -123,7 +128,7 @@ class ContractSmokeTest {
             MediaType.APPLICATION_JSON_VALUE
         );
         assertProduces(
-            TestingSupportApi.class.getMethod("getPinByUserId", String.class),
+            LegacyPinTestingSupportApi.class.getMethod("getPinByUserId", String.class),
             MediaType.TEXT_PLAIN_VALUE
         );
     }
@@ -211,6 +216,41 @@ class ContractSmokeTest {
         assertTrue(generatedApiTypes().stream()
             .flatMap(apiType -> Arrays.stream(apiType.getDeclaredMethods()))
             .noneMatch(method -> method.getName().equals("cacheRefresh")));
+    }
+
+    @Test
+    void removedPatchServiceEndpointStaysAbsent() throws Exception {
+        for (Class<?> apiType : generatedApiTypes()) {
+            for (Method method : apiType.getDeclaredMethods()) {
+                assertFalse(method.getName().equals("patchService"));
+                RequestMapping mapping = method.getAnnotation(RequestMapping.class);
+                assertFalse(
+                    Arrays.asList(mapping.value()).contains("/testing-support/services/{service}")
+                        && Arrays.asList(mapping.method()).contains(RequestMethod.PATCH)
+                );
+            }
+        }
+
+        RequestMapping deleteMapping = LegacyServiceTestingSupportApi.class
+            .getMethod("deleteTestService", String.class).getAnnotation(RequestMapping.class);
+        assertArrayEquals(new String[]{"/testing-support/services/{service}"}, deleteMapping.value());
+        assertArrayEquals(new RequestMethod[]{RequestMethod.DELETE}, deleteMapping.method());
+    }
+
+    @Test
+    void testingSupportOperationsHaveDedicatedInterfaces() {
+        assertOperations(LegacyUserTestingSupportApi.class,
+            "getAccount", "createTestAccount", "deleteTestAccount", "purgePendingUsers");
+        assertOperations(LegacyPinTestingSupportApi.class, "getPinByUserId");
+        assertOperations(LegacyRoleTestingSupportApi.class, "deleteTestRole");
+        assertOperations(LegacyServiceTestingSupportApi.class, "deleteTestService");
+        assertOperations(MockTestingSupportApi.class, "getOrganisationMFA");
+        assertOperations(TestingSupportApi.class, "deleteAllTestData", "pactStateChange");
+    }
+
+    private static void assertOperations(Class<?> apiType, String... operationNames) {
+        assertEquals(Set.of(operationNames), Arrays.stream(apiType.getDeclaredMethods())
+            .map(Method::getName).collect(Collectors.toSet()), apiType.getName());
     }
 
     @Test
